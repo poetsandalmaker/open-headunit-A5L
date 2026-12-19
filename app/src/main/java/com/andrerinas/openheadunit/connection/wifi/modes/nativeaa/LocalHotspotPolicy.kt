@@ -67,7 +67,7 @@ object LocalHotspotPolicy {
             (normalizedBoard in RESTARTS_ON_WIFI_DIRECT ||
                 RESTARTS_ON_WIFI_DIRECT_PREFIXES.any { normalizedBoard.startsWith(it) })
         val knownModel = normalizedModel != null &&
-            RESTARTS_ON_WIFI_DIRECT_MODELS.any { normalizedModel.startsWith(it) }
+            RESTARTS_ON_WIFI_DIRECT_MODELS.any { normalizedModel.contains(it) }
         return if (restartsOnWifiDirect || knownModel) NativeStrategy.HOTSPOT else NativeStrategy.DEFAULT
     }
 

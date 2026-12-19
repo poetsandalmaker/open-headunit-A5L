@@ -44,10 +44,12 @@ class SettingsNativeTransportDefaultTest {
 
     @Test
     fun `the ATOTO A5L model starts on the hotspot when the board is not the reference name`() {
-        ShadowBuild.setBoard("atoto_a5l")
-        ShadowBuild.setModel("A5LG2A7T")
-        assertEquals(NativeStrategy.HOTSPOT, Settings(context).nativeApStrategy)
-        assertFalse(raw.contains("native-ap-transport"))
+        for (model in listOf("A5LG2A7T", "ATOTO A5L")) {
+            ShadowBuild.setBoard("atoto_a5l")
+            ShadowBuild.setModel(model)
+            assertEquals(model, NativeStrategy.HOTSPOT, Settings(context).nativeApStrategy)
+            assertFalse(raw.contains("native-ap-transport"))
+        }
     }
 
     @Test
