@@ -33,6 +33,8 @@
         <package android:name="com.autokit" />
         <package android:name="com.suding.speedplay" />
         <package android:name="com.tlink.carplay" />
+        <!-- MediaTek background app limiter; its settings activity is hidden on some ROMs. -->
+        <package android:name="com.mediatek.duraspeed" />
     </queries>
 
     <uses-feature

@@ -1963,6 +1963,10 @@
     <string name="oem_app_backend_root">Execution method: Root (su) available</string>
     <string name="oem_app_backend_adb">Execution method: Self-ADB (127.0.0.1:5555) connected</string>
     <string name="oem_app_backend_none">Execution method: None. Enable Wireless Debugging or run \"adb tcpip 5555\"</string>
+    <string name="duraspeed_settings">Open DuraSpeed Settings</string>
+    <string name="duraspeed_settings_description">MediaTek\'s background app limiter can close this app during wireless projection. Turn DuraSpeed off, or allow Open Headunit in its app list.</string>
+    <string name="duraspeed_settings_help">DuraSpeed is a MediaTek system app on some head units. It restricts apps it considers background or too expensive, which can close Open Headunit after the video starts. This opens the hidden DuraSpeed screen so you can disable it or allow Open Headunit. No root or ADB is needed.</string>
+    <string name="duraspeed_settings_unavailable">DuraSpeed settings could not be opened on this unit.</string>
     <string name="oem_app_autokill_switch">Auto-disable conflicting OEM apps on startup</string>
     <string name="oem_app_autokill_switch_desc">Silences known conflicting apps and background daemons whenever Open Headunit starts.</string>
     <string name="oem_app_autokill_enabled">Auto-disable active</string>

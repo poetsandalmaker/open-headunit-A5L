@@ -4,6 +4,7 @@ import com.andrerinas.openheadunit.connection.carplaynative.wireless.CarPlayWire
 import com.andrerinas.openheadunit.connection.wifi.modes.nativeaa.hct.HctServiceObserver
 import android.app.AlertDialog
 import android.content.ActivityNotFoundException
+import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import androidx.localbroadcastmanager.content.LocalBroadcastManager
@@ -3073,6 +3074,18 @@ class SettingsFragment : Fragment() {
             }
         ))
 
+        if (OemAppManager.isPackageInstalled(requireContext(), "com.mediatek.duraspeed")) {
+            items.add(SettingItem.SettingEntry(
+                stableId = "duraspeedSettings",
+                nameResId = R.string.duraspeed_settings,
+                value = "",
+                descriptionResId = R.string.duraspeed_settings_description,
+                helpResId = R.string.duraspeed_settings_help,
+                searchKeywords = "duraspeed mediatek background app limiter battery optimization close crash",
+                onClick = { openDuraSpeedSettings() }
+            ))
+        }
+
         items.add(SettingItem.SettingEntry(
             stableId = "deviceSpecificSettings",
             nameResId = R.string.device_specific_settings,
@@ -5979,6 +5992,32 @@ class SettingsFragment : Fragment() {
         /** Latest probe verdict or progress line, or null if it has never been run. */
         @Volatile
         private var zbtProbeResult: String? = null
+    }
+
+    /**
+     * Opens the hidden MediaTek DuraSpeed screen. Its launcher entry is not shown in Settings on
+     * every ROM, but the activity is still exported and can be started by component name.
+     */
+    private fun openDuraSpeedSettings() {
+        val context = requireContext()
+        val candidates = listOf(
+            Intent().setComponent(
+                ComponentName(
+                    "com.mediatek.duraspeed",
+                    "com.mediatek.duraspeed.DuraSpeedMainActivity"
+                )
+            ),
+            Intent("com.mediatek.duraspeed.APP_ENTRANCE").setPackage("com.mediatek.duraspeed"),
+            Intent("com.android.settings.action.EXTRA_SETTINGS").setPackage("com.mediatek.duraspeed")
+        )
+        for (intent in candidates) {
+            try {
+                startActivity(intent)
+                return
+            } catch (_: Exception) {
+            }
+        }
+        Toast.makeText(context, R.string.duraspeed_settings_unavailable, Toast.LENGTH_LONG).show()
     }
 
     private fun showOemAppManagementDialog() {
