@@ -6017,7 +6017,7 @@ class SettingsFragment : Fragment() {
             } catch (_: Exception) {
             }
         }
-        Toast.makeText(context, R.string.duraspeed_settings_unavailable, Toast.LENGTH_LONG).show()
+        ToastUtils.showToast(context, R.string.duraspeed_settings_unavailable, Toast.LENGTH_LONG, force = true)
     }
 
     private fun showOemAppManagementDialog() {

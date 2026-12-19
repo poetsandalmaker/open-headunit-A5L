@@ -2090,4 +2090,8 @@
     <string name="home_action_connect_carplay_usb">检查 USB 连接</string>
     <string name="carplay_connecting">正在连接 Apple CarPlay…</string>
     <string name="exit_dialog_title_carplay">退出 Apple CarPlay？</string>
+    <string name="duraspeed_settings">Open DuraSpeed Settings</string>
+    <string name="duraspeed_settings_description">MediaTek\'s app limiter can close this app during wireless projection.</string>
+    <string name="duraspeed_settings_help">DuraSpeed is a MediaTek system app on some head units. It restricts apps it considers background or too expensive, which can close Open Headunit after the video starts. This opens the hidden DuraSpeed screen so you can disable it or allow Open Headunit. No root or ADB is needed.</string>
+    <string name="duraspeed_settings_unavailable">DuraSpeed settings could not be opened on this unit.</string>
 </resources>

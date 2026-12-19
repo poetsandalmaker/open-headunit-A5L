@@ -2095,4 +2095,8 @@
     <string name="device_specific_tengshi_sound">Fehlenden Android-Auto-Ton beheben</string>
     <string name="device_specific_tengshi_sound_summary">Schaltet den Ton des Geräts vom Radio auf Android Auto um.</string>
     <string name="device_specific_tengshi_sound_help">Aktiviere die Option, wenn Android Auto sich verbindet, aber kein Ton zu hören ist oder das Radio weiterläuft. Bei jedem Öffnen von Android Auto schaltet Open Headunit den Ton des Geräts auf Android um. Lass sie aus, wenn du über das eigene Bluetooth des Fahrzeugs hörst.</string>
+    <string name="duraspeed_settings">Open DuraSpeed Settings</string>
+    <string name="duraspeed_settings_description">MediaTek\'s app limiter can close this app during wireless projection.</string>
+    <string name="duraspeed_settings_help">DuraSpeed is a MediaTek system app on some head units. It restricts apps it considers background or too expensive, which can close Open Headunit after the video starts. This opens the hidden DuraSpeed screen so you can disable it or allow Open Headunit. No root or ADB is needed.</string>
+    <string name="duraspeed_settings_unavailable">DuraSpeed settings could not be opened on this unit.</string>
 </resources>
