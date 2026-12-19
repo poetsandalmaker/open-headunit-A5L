@@ -1,5 +1,7 @@
 package com.andrerinas.openheadunit.connection.carplaynative.wireless
 
+import com.andrerinas.openheadunit.connection.wifi.modes.nativeaa.LocalHotspotPolicy
+
 /** Which network wireless CarPlay puts the iPhone on. */
 enum class CarPlayWirelessLink(val id: Int) {
 
@@ -14,6 +16,23 @@ enum class CarPlayWirelessLink(val id: Int) {
 
         fun byIdOrDefault(id: Int): CarPlayWirelessLink = entries.firstOrNull { it.id == id } ?: DEFAULT
     }
+}
+
+/**
+ * The transport where the user chose none. WiFi Direct stays selectable, but a board whose
+ * Android restarts when a phone joins a P2P group gets the unit hotspot by default instead.
+ */
+object CarPlayWirelessLinkDefaultPolicy {
+
+    /** A named network needs the same Android 8 floor as the local hotspot the app can start. */
+    private const val MIN_SDK = 26
+
+    fun restartsOnWifiDirect(board: String?, model: String?): Boolean =
+        LocalHotspotPolicy.restartsOnWifiDirect(board, model)
+
+    fun defaultFor(board: String?, model: String?, sdkInt: Int): CarPlayWirelessLink =
+        if (sdkInt >= MIN_SDK && restartsOnWifiDirect(board, model)) CarPlayWirelessLink.NAMED_NETWORK
+        else CarPlayWirelessLink.DEFAULT
 }
 
 /**

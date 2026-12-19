@@ -1268,14 +1268,14 @@ class SettingsFragment : Fragment() {
             nameResId = R.string.carplay_wireless_link,
             helpResId = R.string.carplay_wireless_link_help,
             options = listOf(getString(R.string.carplay_wireless_link_wifi_direct), getString(R.string.carplay_wireless_link_named)),
-            selectedIndex = (pendingCarPlayWirelessLink ?: CarPlayWirelessLink.DEFAULT).id,
+            selectedIndex = (pendingCarPlayWirelessLink ?: settings.carPlayWirelessLink).id,
             onOptionSelected = { index ->
                 pendingCarPlayWirelessLink = CarPlayWirelessLink.byIdOrDefault(index)
                 checkChanges()
                 updateSettingsList()
             }
         ))
-        if (pendingCarPlayWirelessLink == CarPlayWirelessLink.NAMED_NETWORK) {
+        if ((pendingCarPlayWirelessLink ?: settings.carPlayWirelessLink) == CarPlayWirelessLink.NAMED_NETWORK) {
             val networkSsid = pendingCarPlayNetworkSsid.orEmpty()
             items.add(SettingItem.SettingEntry(
                 stableId = "carPlayNetworkSsid",
@@ -1402,7 +1402,7 @@ class SettingsFragment : Fragment() {
                     getString(R.string.native_ap_transport_wifi_direct),
                     getString(R.string.native_ap_transport_hotspot)
                 ),
-                selectedIndex = (pendingNativeApTransport ?: NativeStrategy.DEFAULT).id,
+                selectedIndex = (pendingNativeApTransport ?: settings.nativeApStrategy).id,
                 onOptionSelected = { index ->
                     val newStrategy = NativeStrategy.byIdOrDefault(index)
                     val changed = pendingNativeApTransport != newStrategy
@@ -4822,7 +4822,7 @@ class SettingsFragment : Fragment() {
         LocalHotspotPolicy.source(Build.VERSION.SDK_INT, pendingUseSystemHotspot ?: settings.useSystemHotspot)
 
     private fun pendingNativeTransport(): NativeTransport =
-        pendingNativeApTransport ?: NativeStrategy.DEFAULT
+        pendingNativeApTransport ?: settings.nativeApStrategy
 
     /** The Bluetooth route represented by the unsaved controls currently on screen. */
     /** One route switch changed; the others follow, because only one route runs. */

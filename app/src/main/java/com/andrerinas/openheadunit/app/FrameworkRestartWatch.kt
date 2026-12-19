@@ -75,6 +75,17 @@ object FrameworkRestartWatch {
             "FrameworkRestartWatch: Android on this unit restarted ${(now - mark.atElapsedMs) / 1000}s after a phone " +
                 "was put on our WiFi Direct group (same kernel boot). The Hotspot network transport avoids WiFi Direct."
         )
+        // A stale WiFi Direct choice from an older install is the usual reason the default never
+        // applied. Move both transports off the group now, before the next connection repeats it.
+        val settings = Settings(context)
+        val nativeMoved = settings.forceNativeHotspotForBoard()
+        val carPlayMoved = settings.forceCarPlayNamedNetworkForBoard()
+        if (nativeMoved || carPlayMoved) {
+            AppLog.w(
+                "FrameworkRestartWatch: moved this unit off WiFi Direct after the restart " +
+                    "(Native AA hotspot=$nativeMoved, CarPlay named network=$carPlayMoved)."
+            )
+        }
         raise()
     }
 }

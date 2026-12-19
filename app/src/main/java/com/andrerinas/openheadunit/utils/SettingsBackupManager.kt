@@ -317,6 +317,8 @@ object SettingsBackupManager {
         "native-aa-enable-bluetooth" to ValueType.BOOLEAN,
         // Selectable from the Android Auto mode block now that the route is wired.
         "native-ap-transport" to ValueType.INT,
+        "native-ap-transport-user-set" to ValueType.BOOLEAN,
+        "carplay-wireless-link-user-set" to ValueType.BOOLEAN,
         "hotspot-interface" to ValueType.STRING,
         "use-libusb" to ValueType.BOOLEAN,
         // Custom loading screen display options. The picked image/video is copied into the app's

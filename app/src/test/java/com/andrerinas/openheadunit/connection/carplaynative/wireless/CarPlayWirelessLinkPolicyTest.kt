@@ -153,4 +153,24 @@ class CarPlayWirelessLinkPolicyTest {
         assertFalse(CarPlayWirelessLinkPolicy.shouldRemoveP2pGroupOnStop(ownsP2pGroup = true, nativeWifiDirectActive = true))
         assertFalse(CarPlayWirelessLinkPolicy.shouldRemoveP2pGroupOnStop(ownsP2pGroup = false, nativeWifiDirectActive = true))
     }
+
+    @Test
+    fun `a board whose Android restarts on WiFi Direct defaults CarPlay to the unit hotspot`() {
+        assertEquals(
+            CarPlayWirelessLink.NAMED_NETWORK,
+            CarPlayWirelessLinkDefaultPolicy.defaultFor("tb8163p3_bsp", "tb8163p3_bsp", 28),
+        )
+        assertEquals(
+            CarPlayWirelessLink.NAMED_NETWORK,
+            CarPlayWirelessLinkDefaultPolicy.defaultFor("atoto_a5l", "ATOTO A5L", 28),
+        )
+        assertEquals(
+            CarPlayWirelessLink.WIFI_DIRECT,
+            CarPlayWirelessLinkDefaultPolicy.defaultFor("unknown", "unknown", 28),
+        )
+        assertEquals(
+            CarPlayWirelessLink.WIFI_DIRECT,
+            CarPlayWirelessLinkDefaultPolicy.defaultFor("tb8163p3_bsp", "tb8163p3_bsp", 25),
+        )
+    }
 }

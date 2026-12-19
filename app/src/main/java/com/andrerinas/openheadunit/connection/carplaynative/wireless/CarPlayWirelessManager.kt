@@ -29,7 +29,10 @@ import com.andrerinas.openheadunit.connection.carplaynative.iap2.Iap2Frame
 import com.andrerinas.openheadunit.connection.carplaynative.iap2.Iap2Link
 import com.andrerinas.openheadunit.connection.carplaynative.iap2.Iap2Messages
 import com.andrerinas.openheadunit.connection.carplaynative.usb.BlockingDuplexByteStream
+import com.andrerinas.openheadunit.app.FrameworkRestartWatch
 import com.andrerinas.openheadunit.utils.AppLog
+import com.andrerinas.openheadunit.utils.HotspotConfigReader
+import com.andrerinas.openheadunit.utils.HotspotManager
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -122,6 +125,8 @@ class CarPlayWirelessManager(
     @Volatile private var targetPhoneMac: String? = null
     @Volatile private var targetPhoneUntilMs: Long = 0L
     @Volatile private var activeConfig: LinkConfig = LinkConfig(CarPlayWirelessLink.DEFAULT, "", "")
+    @Volatile private var lastHotspotAttemptMs: Long = 0L
+    @Volatile private var lastHotspotConfig: Pair<String, String>? = null
 
     /** Set by a user exit, cleared by the next [start]: a WiFi join must not bring back what the user closed. */
     @Volatile var stoppedByUser: Boolean = false
@@ -196,7 +201,7 @@ class CarPlayWirelessManager(
         }
         stoppedByUser = false
         val startedAt = generation.get()
-        val config = link()
+        val config = withSystemHotspot(link())
         activeConfig = config
         val wifi = if (config.link == CarPlayWirelessLink.WIFI_DIRECT) {
             startLocalHotspotIfSupported()
@@ -369,6 +374,9 @@ class CarPlayWirelessManager(
         }
         recordKnownPhone(appContext, device.address)
         val config = activeConfig
+        if (config.link == CarPlayWirelessLink.WIFI_DIRECT) {
+            FrameworkRestartWatch.phoneOnGroup(appContext)
+        }
         var wifi = CarPlayWirelessLinkPolicy.networkFor(config.link, ::resolveWifiNetwork) { currentNamedNetwork(config) }
         if (wifi == null && config.link == CarPlayWirelessLink.WIFI_DIRECT) {
             ensureWifiDirectApReady()
@@ -621,6 +629,46 @@ class CarPlayWirelessManager(
         return null
     }
 
+    /**
+     * A named-network link with no name or password means the unit's own hotspot, which is the
+     * transport that avoids WiFi Direct on boards that restart while a phone is on a P2P group.
+     * Reading the configured hotspot needs no system permission; starting it is best effort.
+     */
+    private fun withSystemHotspot(config: LinkConfig): LinkConfig {
+        if (config.link != CarPlayWirelessLink.NAMED_NETWORK) return config
+        if (config.ssid.isNotBlank() && config.password.isNotEmpty()) return config
+
+        val now = clock()
+        if (lastHotspotAttemptMs != 0L && now - lastHotspotAttemptMs in 0..HOTSPOT_RETRY_MS) {
+            return hotspotLink(lastHotspotConfig) ?: config
+        }
+        lastHotspotAttemptMs = now
+
+        var hotspot = runCatching { HotspotConfigReader.getSystemHotspotConfig(appContext) }.getOrNull()
+        if (hotspot == null || hotspot.second.isEmpty()) {
+            AppLog.i("CarPlayWireless: named network is empty; asking this unit's hotspot to start")
+            runCatching { HotspotManager.setHotspotEnabled(appContext, true) }
+            for (i in 0 until 12) {
+                hotspot = runCatching { HotspotConfigReader.getSystemHotspotConfig(appContext) }.getOrNull()
+                if (hotspot != null && hotspot.second.isNotEmpty()) break
+                try { Thread.sleep(500) } catch (_: InterruptedException) { return config }
+            }
+        }
+        lastHotspotConfig = hotspot
+        val found = hotspot
+        return if (found != null && found.second.isNotEmpty()) {
+            AppLog.i("CarPlayWireless: using this unit's hotspot '${found.first}'")
+            hotspotLink(found)!!
+        } else {
+            AppLog.w("CarPlayWireless: no named network and this unit's hotspot could not be read; enable the hotspot in Android settings")
+            config
+        }
+    }
+
+    private fun hotspotLink(config: Pair<String, String>?): LinkConfig? =
+        config?.takeIf { it.second.isNotEmpty() }
+            ?.let { LinkConfig(CarPlayWirelessLink.NAMED_NETWORK, it.first, it.second) }
+
     /** The named network as it is now, for an iAP2 connect after start; a refusal is logged and drops the connect. */
     private fun currentNamedNetwork(config: LinkConfig): WifiNetworkInfo? =
         when (val pick = resolveNamedNetwork(config)) {
@@ -630,6 +678,7 @@ class CarPlayWirelessManager(
 
     @Suppress("DEPRECATION")
     private fun resolveNamedNetwork(config: LinkConfig): CarPlayWirelessLinkPolicy.Pick {
+        val resolved = withSystemHotspot(config)
         val interfaces = runCatching { NetworkInterface.getNetworkInterfaces()?.toList() }.getOrNull().orEmpty()
             .filter { runCatching { it.isUp && !it.isLoopback }.getOrDefault(false) }
             .mapNotNull { iface ->
@@ -640,7 +689,7 @@ class CarPlayWirelessManager(
         val info = runCatching { wifiManager?.connectionInfo }.getOrNull()
         val stationSsid = CarPlayWirelessLinkPolicy.stationSsid(info?.ssid)
         val stationIpv4 = info?.let { CarPlayWirelessLinkPolicy.ipv4Text(it.ipAddress) }
-        return CarPlayWirelessLinkPolicy.pick(config.ssid, config.password, stationSsid, stationIpv4, interfaces)
+        return CarPlayWirelessLinkPolicy.pick(resolved.ssid, resolved.password, stationSsid, stationIpv4, interfaces)
     }
 
     /** Only the IPv4 address goes out: the iPhone dials it on a shared network, where a scope-less link-local IPv6 is ambiguous. */
@@ -961,6 +1010,8 @@ class CarPlayWirelessManager(
     }
 
     companion object {
+        /** Do not ask the platform for a hotspot on every one of the named-network retries. */
+        private const val HOTSPOT_RETRY_MS = 10_000L
         const val PREFS_NAME = "carplay_wireless"
         const val KEY_BT_MAC = "generated_bt_mac"
         const val KEY_LAST_PHONE_BT = "last_phone_bt"

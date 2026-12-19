@@ -59,16 +59,26 @@ object LocalHotspotPolicy {
     fun defaultTransport(board: String?, sdkInt: Int): NativeStrategy =
         defaultTransport(board, model = null, sdkInt = sdkInt)
 
-    fun defaultTransport(board: String?, model: String?, sdkInt: Int): NativeStrategy {
-        if (sdkInt < MIN_SDK) return NativeStrategy.DEFAULT
+    fun defaultTransport(board: String?, model: String?, sdkInt: Int): NativeStrategy =
+        if (sdkInt >= MIN_SDK && restartsOnWifiDirect(board, model)) NativeStrategy.HOTSPOT
+        else NativeStrategy.DEFAULT
+
+    /**
+     * Whether Android on this unit restarts when a phone joins a WiFi Direct group.
+     *
+     * The same answer gates the Native AA default, the CarPlay default and the post-restart
+     * migration. Keeping it in one place stops one transport from being moved while the other
+     * still creates the group that took the unit down.
+     */
+    fun restartsOnWifiDirect(board: String?, model: String?): Boolean {
         val normalizedBoard = board?.trim()?.lowercase()
         val normalizedModel = model?.trim()?.lowercase()
-        val restartsOnWifiDirect = normalizedBoard != null &&
+        val boardMatches = normalizedBoard != null &&
             (normalizedBoard in RESTARTS_ON_WIFI_DIRECT ||
                 RESTARTS_ON_WIFI_DIRECT_PREFIXES.any { normalizedBoard.startsWith(it) })
-        val knownModel = normalizedModel != null &&
+        val modelMatches = normalizedModel != null &&
             RESTARTS_ON_WIFI_DIRECT_MODELS.any { normalizedModel.contains(it) }
-        return if (restartsOnWifiDirect || knownModel) NativeStrategy.HOTSPOT else NativeStrategy.DEFAULT
+        return boardMatches || modelMatches
     }
 
     fun showsUseSystemRow(sdkInt: Int, mode: WifiLauncherMode, transport: NativeStrategy): Boolean =

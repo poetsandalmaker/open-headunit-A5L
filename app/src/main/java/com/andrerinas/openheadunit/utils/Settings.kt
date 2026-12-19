@@ -54,6 +54,7 @@ import com.andrerinas.openheadunit.connection.wifi.modes.nativeaa.NativeDriverSe
 import com.andrerinas.openheadunit.connection.wifi.modes.nativeaa.LocalHotspotPolicy
 import com.andrerinas.openheadunit.connection.wifi.modes.nativeaa.NativeStrategy
 import com.andrerinas.openheadunit.connection.carplaynative.wireless.CarPlayWirelessLink
+import com.andrerinas.openheadunit.connection.carplaynative.wireless.CarPlayWirelessLinkDefaultPolicy
 import com.andrerinas.openheadunit.connection.wifi.modes.nativeaa.SoftApAddressRecord
 import com.andrerinas.openheadunit.connection.wifi.modes.nativeaa.SoftApAdvertisedEndpoint
 import com.andrerinas.openheadunit.connection.wifi.modes.nativeaa.WakePlanPolicy
@@ -989,10 +990,44 @@ class Settings(private val context: Context) {
         get() = prefs.getBoolean("carplay-native-enabled", false)
         set(value) { prefs.edit().putBoolean("carplay-native-enabled", value).apply() }
 
-    /** Which network wireless CarPlay puts the iPhone on. WiFi Direct unless the user picks a named network. */
+    /**
+     * Which network wireless CarPlay puts the iPhone on. WiFi Direct unless the user picks a named
+     * network, or this board is known to restart while a phone is on a P2P group. A stored WiFi
+     * Direct value from an older install is ignored on such a board until the user chooses it
+     * again; [forceCarPlayNamedNetworkForBoard] is what the restart watchdog uses.
+     */
     var carPlayWirelessLink: CarPlayWirelessLink
-        get() = CarPlayWirelessLink.byIdOrDefault(prefs.getInt("carplay-wireless-link", -1))
-        set(value) { prefs.edit().putInt("carplay-wireless-link", value.id).apply() }
+        get() {
+            val stored = if (prefs.contains("carplay-wireless-link")) {
+                CarPlayWirelessLink.byIdOrDefault(prefs.getInt("carplay-wireless-link", -1))
+            } else {
+                null
+            }
+            val userSet = prefs.getBoolean("carplay-wireless-link-user-set", false)
+            val restarts = CarPlayWirelessLinkDefaultPolicy.restartsOnWifiDirect(Build.BOARD, Build.MODEL)
+            return when {
+                stored != null && (userSet || !restarts) -> stored
+                else -> CarPlayWirelessLinkDefaultPolicy.defaultFor(Build.BOARD, Build.MODEL, Build.VERSION.SDK_INT)
+            }
+        }
+        set(value) {
+            prefs.edit()
+                .putInt("carplay-wireless-link", value.id)
+                .putBoolean("carplay-wireless-link-user-set", true)
+                .apply()
+        }
+
+    /** Replaces a stale WiFi Direct choice after a framework restart. Returns whether it changed. */
+    fun forceCarPlayNamedNetworkForBoard(): Boolean {
+        if (!CarPlayWirelessLinkDefaultPolicy.restartsOnWifiDirect(Build.BOARD, Build.MODEL)) return false
+        if (Build.VERSION.SDK_INT < 26) return false
+        val changed = carPlayWirelessLink != CarPlayWirelessLink.NAMED_NETWORK
+        prefs.edit()
+            .putInt("carplay-wireless-link", CarPlayWirelessLink.NAMED_NETWORK.id)
+            .putBoolean("carplay-wireless-link-user-set", false)
+            .apply()
+        return changed
+    }
 
     /** The named network's SSID; empty takes the network the unit has joined. */
     var carPlayNetworkSsid: String
@@ -3151,12 +3186,37 @@ class Settings(private val context: Context) {
     // means something different in every one of its five values. A wireless mode that reuses
     // another mode's selector is how the two call sites of the old usesWifiDirect() drifted apart.
     var nativeApStrategy: NativeStrategy
-        get() = if (prefs.contains("native-ap-transport")) {
-            NativeStrategy.byIdOrDefault(prefs.getInt("native-ap-transport", -1))
-        } else {
-            LocalHotspotPolicy.defaultTransport(Build.BOARD, Build.MODEL, Build.VERSION.SDK_INT)
+        get() {
+            val stored = if (prefs.contains("native-ap-transport")) {
+                NativeStrategy.byIdOrDefault(prefs.getInt("native-ap-transport", -1))
+            } else {
+                null
+            }
+            val userSet = prefs.getBoolean("native-ap-transport-user-set", false)
+            val restarts = LocalHotspotPolicy.restartsOnWifiDirect(Build.BOARD, Build.MODEL)
+            return when {
+                stored != null && (userSet || !restarts) -> stored
+                else -> LocalHotspotPolicy.defaultTransport(Build.BOARD, Build.MODEL, Build.VERSION.SDK_INT)
+            }
         }
-        set(value) = prefs.edit().putInt("native-ap-transport", value.id).apply()
+        set(value) {
+            prefs.edit()
+                .putInt("native-ap-transport", value.id)
+                .putBoolean("native-ap-transport-user-set", true)
+                .apply()
+        }
+
+    /** Replaces a stale WiFi Direct choice after a framework restart. Returns whether it changed. */
+    fun forceNativeHotspotForBoard(): Boolean {
+        if (!LocalHotspotPolicy.restartsOnWifiDirect(Build.BOARD, Build.MODEL)) return false
+        if (Build.VERSION.SDK_INT < LocalHotspotPolicy.MIN_SDK) return false
+        val changed = nativeApStrategy != NativeStrategy.HOTSPOT
+        prefs.edit()
+            .putInt("native-ap-transport", NativeStrategy.HOTSPOT.id)
+            .putBoolean("native-ap-transport-user-set", false)
+            .apply()
+        return changed
+    }
 
     var nativeDriverSelectionMode: NativeDriverSelectionPolicy.Mode
         get() = NativeDriverSelectionPolicy.Mode.fromId(

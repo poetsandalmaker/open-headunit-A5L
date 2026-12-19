@@ -60,6 +60,26 @@ class SettingsNativeTransportDefaultTest {
     }
 
     @Test
+    fun `a stale WiFi Direct value from an older install is ignored on that board`() {
+        ShadowBuild.setBoard("tb8163p3_bsp")
+        raw.edit().putInt("native-ap-transport", NativeStrategy.WIFI_DIRECT.id).commit()
+        assertEquals(NativeStrategy.HOTSPOT, Settings(context).nativeApStrategy)
+    }
+
+    @Test
+    fun `the restart watchdog can move a stale choice back to the hotspot`() {
+        ShadowBuild.setBoard("tb8163p3_bsp")
+        raw.edit()
+            .putInt("native-ap-transport", NativeStrategy.WIFI_DIRECT.id)
+            .putBoolean("native-ap-transport-user-set", true)
+            .commit()
+        assertEquals(NativeStrategy.WIFI_DIRECT, Settings(context).nativeApStrategy)
+        assertEquals(true, Settings(context).forceNativeHotspotForBoard())
+        assertEquals(NativeStrategy.HOTSPOT, Settings(context).nativeApStrategy)
+        assertFalse(raw.getBoolean("native-ap-transport-user-set", true))
+    }
+
+    @Test
     fun `every other board keeps WiFi Direct, the same SoC included`() {
         for (board in listOf("Essgoop3_bsp", "unknown", "")) {
             ShadowBuild.setBoard(board)
