@@ -23,11 +23,29 @@ class SettingsNativeTransportDefaultTest {
     @Before
     fun clear() {
         raw.edit().clear().commit()
+        ShadowBuild.setBoard("unknown")
+        ShadowBuild.setModel("unknown")
     }
 
     @Test
     fun `a board that WiFi Direct restarts starts on the hotspot, and nothing is written`() {
         ShadowBuild.setBoard("tb8163p3_bsp")
+        assertEquals(NativeStrategy.HOTSPOT, Settings(context).nativeApStrategy)
+        assertFalse(raw.contains("native-ap-transport"))
+    }
+
+    @Test
+    fun `the MT8163 reference board starts on the hotspot with any revision suffix`() {
+        for (board in listOf("tb8163p3_bsp", "tb8163p1_bsp", "TB8163P3_BSP")) {
+            ShadowBuild.setBoard(board)
+            assertEquals(board, NativeStrategy.HOTSPOT, Settings(context).nativeApStrategy)
+        }
+    }
+
+    @Test
+    fun `the ATOTO A5L model starts on the hotspot when the board is not the reference name`() {
+        ShadowBuild.setBoard("atoto_a5l")
+        ShadowBuild.setModel("A5LG2A7T")
         assertEquals(NativeStrategy.HOTSPOT, Settings(context).nativeApStrategy)
         assertFalse(raw.contains("native-ap-transport"))
     }

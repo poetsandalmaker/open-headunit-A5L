@@ -3154,7 +3154,7 @@ class Settings(private val context: Context) {
         get() = if (prefs.contains("native-ap-transport")) {
             NativeStrategy.byIdOrDefault(prefs.getInt("native-ap-transport", -1))
         } else {
-            LocalHotspotPolicy.defaultTransport(Build.BOARD, Build.VERSION.SDK_INT)
+            LocalHotspotPolicy.defaultTransport(Build.BOARD, Build.MODEL, Build.VERSION.SDK_INT)
         }
         set(value) = prefs.edit().putInt("native-ap-transport", value.id).apply()
 

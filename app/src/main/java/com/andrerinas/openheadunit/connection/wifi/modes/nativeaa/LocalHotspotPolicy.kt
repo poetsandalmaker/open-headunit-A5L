@@ -38,15 +38,38 @@ object LocalHotspotPolicy {
     fun source(sdkInt: Int, useSystemHotspot: Boolean): Source =
         if (sdkInt >= MIN_SDK && !useSystemHotspot) Source.LOCAL_ONLY else Source.SYSTEM
 
-    /** `Build.BOARD` values whose Android restarts once a phone joins our WiFi Direct group (#774, #1457). */
+    /**
+     * `Build.BOARD` values whose Android restarts once a phone joins our WiFi Direct group
+     * (#774, #1457). The MT8163 reference board is used by several head-unit vendors, including
+     * the ATOTO A5L.
+     */
     private val RESTARTS_ON_WIFI_DIRECT = setOf("tb8163p3_bsp")
+    private val RESTARTS_ON_WIFI_DIRECT_PREFIXES = listOf("tb8163")
+
+    /**
+     * Vendor model names for the same MT8163 platform. Some firmware reports a model instead of
+     * the reference board name.
+     */
+    private val RESTARTS_ON_WIFI_DIRECT_MODELS = listOf("a5l")
 
     /**
      * The transport where the user chose none. Only a default: WiFi Direct stays selectable. Below
      * [MIN_SDK] the hotspot needs a name and password typed, so nothing moves.
      */
     fun defaultTransport(board: String?, sdkInt: Int): NativeStrategy =
-        if (sdkInt >= MIN_SDK && board in RESTARTS_ON_WIFI_DIRECT) NativeStrategy.HOTSPOT else NativeStrategy.DEFAULT
+        defaultTransport(board, model = null, sdkInt = sdkInt)
+
+    fun defaultTransport(board: String?, model: String?, sdkInt: Int): NativeStrategy {
+        if (sdkInt < MIN_SDK) return NativeStrategy.DEFAULT
+        val normalizedBoard = board?.trim()?.lowercase()
+        val normalizedModel = model?.trim()?.lowercase()
+        val restartsOnWifiDirect = normalizedBoard != null &&
+            (normalizedBoard in RESTARTS_ON_WIFI_DIRECT ||
+                RESTARTS_ON_WIFI_DIRECT_PREFIXES.any { normalizedBoard.startsWith(it) })
+        val knownModel = normalizedModel != null &&
+            RESTARTS_ON_WIFI_DIRECT_MODELS.any { normalizedModel.startsWith(it) }
+        return if (restartsOnWifiDirect || knownModel) NativeStrategy.HOTSPOT else NativeStrategy.DEFAULT
+    }
 
     fun showsUseSystemRow(sdkInt: Int, mode: WifiLauncherMode, transport: NativeStrategy): Boolean =
         sdkInt >= MIN_SDK && mode == WifiLauncherMode.NATIVE && transport == NativeStrategy.HOTSPOT
